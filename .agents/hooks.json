@@ -1,0 +1,11 @@
+{
+  "foumar-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [{ "type": "command", "command": "python3 .agents/hooks/guard.py", "timeout": 10 }]
+      }
+    ]
+  }
+}
