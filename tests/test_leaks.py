@@ -77,6 +77,9 @@ def find_content_leaks(text: str, label: str) -> list[str]:
     return leaks
 
 
+GITHUB_COMMITTER_EMAIL = "noreply" + "@github.com"  # committer on commits GitHub itself creates
+
+
 def find_commit_metadata_leaks(email_lines: list[str]) -> list[str]:
     """Verify commit author/committer emails use GitHub no-reply addresses."""
     leaks: list[str] = []
@@ -86,8 +89,11 @@ def find_commit_metadata_leaks(email_lines: list[str]) -> list[str]:
             continue
         sha, author_email, committer_email = parts[0], parts[1].lower(), parts[2].lower()
         for role, email in (("author", author_email), ("committer", committer_email)):
-            if not email.endswith("@users.noreply.github.com"):
-                leaks.append(f"commit {sha[:7]} {role} email is not GitHub no-reply")
+            if email.endswith("@users.noreply.github.com"):
+                continue
+            if role == "committer" and email == GITHUB_COMMITTER_EMAIL:
+                continue
+            leaks.append(f"commit {sha[:7]} {role} email is not GitHub no-reply")
     return leaks
 
 
@@ -109,7 +115,8 @@ def test_no_tracked_path_or_content_leaks() -> None:
 
 
 def test_commit_metadata_uses_noreply_address() -> None:
-    lines = _git("log", "--format=%H %ae %ce").splitlines()
+    # --no-merges: CI checks out GitHub's synthetic PR merge commit, which this test cannot own.
+    lines = _git("log", "--no-merges", "--format=%H %ae %ce").splitlines()
     leaks = find_commit_metadata_leaks(lines)
     assert leaks == [], "Commit metadata leak check failed:\n" + "\n".join(leaks)
 
@@ -137,6 +144,10 @@ def test_leak_detector_catches_forbidden_paths_and_patterns() -> None:
         "contact = 12345+alice@users.noreply.github.com", "mem"
     )
     assert find_commit_metadata_leaks([f"abcdef1 {fake_email} {fake_email}"])
+    noreply = "12345+alice@users.noreply.github.com"
+    gh_committer = GITHUB_COMMITTER_EMAIL
+    assert not find_commit_metadata_leaks([f"abcdef1 {noreply} {gh_committer}"])
+    assert find_commit_metadata_leaks([f"abcdef1 {gh_committer} {noreply}"])
     assert not find_commit_metadata_leaks(
         ["abcdef1 12345+alice@users.noreply.github.com 12345+alice@users.noreply.github.com"]
     )
