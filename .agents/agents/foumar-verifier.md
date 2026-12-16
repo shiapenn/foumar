@@ -1,7 +1,7 @@
 ---
 name: foumar-verifier
 description: Independently judges one pull request against its task contract.
-tools: [view_file, grep_search, write_to_file]
+tools: [read_file, write_file]
 subagent: false
 mainAgent: true
 model: pro

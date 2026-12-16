@@ -1,5 +1,23 @@
 .DS_Store
 node_modules/
 *.log
+
+# Local secrets and environments
 .env
-.env.local
+.env.*
+.venv/
+
+# Foumar user data and verifier scratch
+.foumar/
+.verify/
+
+# Python build and test caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
