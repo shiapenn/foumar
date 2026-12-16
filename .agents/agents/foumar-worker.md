@@ -1,7 +1,7 @@
 ---
 name: foumar-worker
 description: Implements exactly one Foumar task contract on its own branch.
-tools: [view_file, grep_search, run_command, write_to_file, replace_file_content]
+tools: [read_file, run_command, write_file, edit_file]
 subagent: true
 mainAgent: false
 model: inherit

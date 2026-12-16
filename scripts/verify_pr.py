@@ -2,7 +2,12 @@
 """Usage: python3 scripts/verify_pr.py <PR number> <task id>
 Builds a clean clone, runs deterministic checks, then a fresh Antigravity Verifier.
 The prompt is fixed here so no worker or orchestrator text reaches the Verifier."""
-import json, os, pathlib, shutil, subprocess, sys
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BASE = pathlib.Path(os.environ.get("FOUMAR_TMP", "~/Downloads/_foumar")).expanduser() / "verify"
@@ -32,14 +37,22 @@ def main(pr, task):
     run("git", "checkout", "--quiet", sha, cwd=clone)
 
     # Contract and agent rules come from main, never from the branch under review.
-    found = run("git", "ls-tree", "--name-only", "origin/main", "docs/tasks/", cwd=clone).stdout.split()
+    found = run(
+        "git", "ls-tree", "--name-only", "origin/main", "docs/tasks/", cwd=clone
+    ).stdout.split()
     match = [f for f in found if pathlib.Path(f).name.startswith(task + "-")]
     if len(match) != 1:
         sys.exit(f"expected one contract for {task} on main, found {match}")
     contract = run("git", "show", f"origin/main:{match[0]}", cwd=clone).stdout
-    changed = run("git", "diff", "--name-only", "--no-renames", "origin/main...HEAD", cwd=clone).stdout.split("\n")
+    changed = run(
+        "git", "diff", "--name-only", "--no-renames", "origin/main...HEAD", cwd=clone
+    ).stdout.split("\n")
     owns = front_list(contract, "owns")
-    outside = [f for f in changed if f and not any(f == o or (o.endswith("/") and f.startswith(o)) for o in owns)]
+    outside = [
+        f
+        for f in changed
+        if f and not any(f == o or (o.endswith("/") and f.startswith(o)) for o in owns)
+    ]
     if outside:
         return report(pr, sha, "FAIL", "Files outside the contract: " + ", ".join(outside))
 
@@ -64,7 +77,9 @@ def main(pr, task):
         ok = ok and r.returncode == 0
     (out / "checks.txt").write_text("\n".join(log))
     if not ok:
-        return report(pr, sha, "FAIL", "Deterministic checks failed; see " + str(out / "checks.txt"))
+        return report(
+            pr, sha, "FAIL", "Deterministic checks failed; see " + str(out / "checks.txt")
+        )
 
     (out / "verdict.json").unlink(missing_ok=True)
     run("agy", "--agent", "foumar-verifier", "--print-timeout", "20m", "-p",

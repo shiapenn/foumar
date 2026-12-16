@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Antigravity PreToolUse guard. A guardrail against mistakes, NOT a security boundary."""
-import json, os, re, sys
+import json
+import os
+import re
+import sys
 
 BLOCKED = [
     (r"\bgh\s+pr\s+(merge|review)\b", "Only the owner approves and merges."),
@@ -23,10 +26,11 @@ def decide(p):
         if any("foumar-lab" in t for t in targets):
             return "deny", "Sessions for the public repository do not touch the private one."
     if any("/_foumar/verify/" in r + "/" for r in roots):
-        if name not in ("view_file", "grep_search", "write_to_file"):
+        if name not in ("read_file", "write_file", "view_file", "grep_search", "write_to_file"):
             return "deny", "The Verifier may only read its clone and write its verdict."
-        paths = [v for v in args.values()
-                 if isinstance(v, str) and "\n" not in v and not v.startswith("{")
+        paths = [v for k, v in args.items()
+                 if k not in ("Content", "CodeContent", "Replacement", "Target")
+                 and isinstance(v, str) and "\n" not in v and not v.startswith("{")
                  and (v.startswith(("/", "~", ".")) or ".." in v)]
         if not paths:
             return "deny", "No path argument recognised."
@@ -35,7 +39,9 @@ def decide(p):
             full = os.path.realpath(v if os.path.isabs(v) else os.path.join(roots[0], v))
             if not any(full == r or full.startswith(r + os.sep) for r in roots):
                 return "deny", "Outside the verifier's clone."
-            if name == "write_to_file" and not full.endswith("/.verify/verdict.json"):
+            if name in ("write_file", "write_to_file") and not full.endswith(
+                "/.verify/verdict.json"
+            ):
                 return "deny", "The Verifier writes only .verify/verdict.json."
     return "allow", ""
 
